@@ -1,0 +1,10 @@
+services:
+  psd-sepatu:
+    build: .
+    image: psd-sepatu-kelompok5:latest
+    container_name: psd-sepatu-kelompok5
+    ports:
+      - "8085:8085"          # satu port saja: host 8085 -> container 8085
+    environment:
+      - AMBANG_YAKIN=0.60
+    restart: unless-stopped

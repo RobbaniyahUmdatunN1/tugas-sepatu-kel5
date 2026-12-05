@@ -1,0 +1,12 @@
+dataset/
+*.csv
+*.png
+*.jpg
+*.jpeg
+__pycache__/
+venv/
+.venv/
+.git/
+.gitignore
+README.md
+psd_ekstraksi_gambar.py

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasifikasi Kerapian Sepatu - Kelompok 5</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280;
+          --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --line:#e5e7eb; --pri:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --card:#1b2028; --text:#e8eaee; --muted:#9aa3b2; --line:#2b323d; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:720px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:.9rem; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  button, label.btn { background:var(--pri); color:#fff; border:0; border-radius:8px; padding:10px 14px;
+          font-size:.95rem; cursor:pointer; display:inline-block; }
+  button.sec, label.btn.sec { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  input[type=file] { display:none; }
+  img, video { width:100%; max-height:420px; object-fit:contain; border-radius:8px; background:#000; margin-top:12px; display:none; }
+  .hasil { margin-top:14px; display:none; }
+  .label { font-size:1.6rem; font-weight:700; }
+  .bar { height:10px; border-radius:6px; background:var(--line); overflow:hidden; margin:4px 0 10px; }
+  .bar > div { height:100%; background:var(--pri); width:0; transition:width .3s; }
+  .small { color:var(--muted); font-size:.85rem; }
+  .err { color:var(--bad); margin-top:10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Klasifikasi Kerapian Sepatu</h1>
+  <div class="sub">PSD Kelompok 5 &middot; Model: {{ model }}</div>
+
+  <div class="card">
+    <strong>1. Upload / ambil foto</strong>
+    <div class="row" style="margin-top:10px">
+      <label class="btn" for="fileGaleri">Pilih dari galeri</label>
+      <label class="btn sec" for="fileKamera">Ambil foto (kamera HP)</label>
+      <input id="fileGaleri" type="file" accept="image/*">
+      <input id="fileKamera" type="file" accept="image/*" capture="environment">
+    </div>
+    <img id="preview" alt="preview">
+  </div>
+
+  <div class="card">
+    <strong>2. Kamera live</strong>
+    <div class="small">Prediksi diperbarui tiap ~1 detik. Butuh akses HTTPS atau localhost.</div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnLive">Mulai kamera</button>
+    </div>
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" style="display:none"></canvas>
+  </div>
+
+  <div class="card hasil" id="hasil">
+    <div class="small">Hasil prediksi</div>
+    <div class="label" id="label">-</div>
+    <div class="small" id="catatan"></div>
+    <div id="bars" style="margin-top:10px"></div>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+
+<script>
+const AMBANG = {{ ambang }};
+const $ = id => document.getElementById(id);
+let stream = null, timer = null, sibuk = false, riwayat = [];
+
+function tampilkan(r) {
+  $("hasil").style.display = "block";
+  const el = $("label");
+  const rapi = !r.label.toLowerCase().includes("berantakan");
+  el.textContent = r.tidak_yakin ? "TIDAK YAKIN (cenderung " + r.label + ")" : r.label.toUpperCase();
+  el.style.color = r.tidak_yakin ? "var(--warn)" : (rapi ? "var(--ok)" : "var(--bad)");
+  $("catatan").textContent = "Keyakinan: " + (r.yakin * 100).toFixed(1) + "% (ambang " + (AMBANG * 100).toFixed(0) + "%)";
+  const bars = $("bars"); bars.textContent = "";
+  Object.entries(r.proba).forEach(([k, v]) => {
+    const t = document.createElement("div"); t.textContent = k + ": " + (v * 100).toFixed(1) + "%";
+    const b = document.createElement("div"); b.className = "bar";
+    const i = document.createElement("div"); i.style.width = (v * 100) + "%"; b.appendChild(i);
+    bars.appendChild(t); bars.appendChild(b);
+  });
+}
+
+async function kirim(blob) {
+  const fd = new FormData(); fd.append("image", blob, "frame.jpg");
+  const res = await fetch("/predict", { method: "POST", body: fd });
+  const j = await res.json();
+  if (!res.ok) throw new Error(j.error || "Gagal memprediksi");
+  return j;
+}
+
+function onFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  $("err").textContent = "";
+  const p = $("preview"); p.src = URL.createObjectURL(f); p.style.display = "block";
+  kirim(f).then(tampilkan).catch(er => $("err").textContent = er.message);
+  e.target.value = "";
+}
+$("fileGaleri").addEventListener("change", onFile);
+$("fileKamera").addEventListener("change", onFile);
+
+// ---- kamera live ----
+function smooth(r) {
+  riwayat.push(r.proba); if (riwayat.length > 5) riwayat.shift();
+  const rata = {};
+  Object.keys(r.proba).forEach(k => rata[k] = riwayat.reduce((s, p) => s + p[k], 0) / riwayat.length);
+  const label = Object.keys(rata).reduce((a, b) => rata[a] >= rata[b] ? a : b);
+  return { label, yakin: rata[label], tidak_yakin: rata[label] < AMBANG, proba: rata };
+}
+
+async function tick() {
+  if (sibuk || !stream) return;
+  const v = $("video"); if (!v.videoWidth) return;
+  sibuk = true;
+  try {
+    const c = $("canvas"), w = Math.min(480, v.videoWidth);
+    c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
+    tampilkan(smooth(await kirim(blob)));
+  } catch (er) { $("err").textContent = er.message; }
+  sibuk = false;
+}
+
+$("btnLive").addEventListener("click", async () => {
+  if (stream) {
+    clearInterval(timer); stream.getTracks().forEach(t => t.stop());
+    stream = null; $("video").style.display = "none"; $("btnLive").textContent = "Mulai kamera"; return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("err").textContent = "Kamera live tidak tersedia di koneksi HTTP biasa. Pakai localhost/HTTPS, atau gunakan 'Ambil foto'.";
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    $("video").srcObject = stream; $("video").style.display = "block";
+    $("btnLive").textContent = "Hentikan kamera"; $("err").textContent = ""; riwayat = [];
+    timer = setInterval(tick, 1000);
+  } catch (er) { $("err").textContent = "Tidak bisa membuka kamera: " + er.message; }
+});
+</script>
+</body>
+</html>

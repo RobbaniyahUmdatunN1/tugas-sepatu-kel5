@@ -1,0 +1,7 @@
+dataset/
+__pycache__/
+venv/
+.venv/
+*.pyc
+snapshot_*.jpg
+cm_*.png
