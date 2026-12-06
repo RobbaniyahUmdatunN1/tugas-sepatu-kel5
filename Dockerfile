@@ -1,14 +1,15 @@
-# Image dasar: samakan versi Python dengan lokal (kelompok pakai 3.14)
-FROM python:3.14-slim
+# Image dasar: samakan versi Python dengan lokal (kelompok pakai 3.13)
+FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install dependensi dulu (layer ini di-cache selama requirements.txt tidak berubah)
+# Install dependensi
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 
 # Salin kode + model
 COPY app.py fitur.py model_terbaik.joblib ./

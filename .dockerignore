@@ -10,3 +10,5 @@ venv/
 .gitignore
 README.md
 psd_ekstraksi_gambar.py
+
+datasets/
