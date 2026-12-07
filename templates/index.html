@@ -57,6 +57,19 @@
     <canvas id="canvas" style="display:none"></canvas>
   </div>
 
+  <div class="card">
+    <strong>3. Kamera ESP32-CAM</strong>
+    <div class="small">Laptop harus tersambung ke Wi-Fi <b>ShoeSense-CAM</b> (password: shoesense).</div>
+    <input id="espUrl" type="text" value="{{ esp32_url }}" style="width:100%;margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)">
+    <label class="small" style="display:block;margin-top:8px"><input id="espLed" type="checkbox" style="display:inline"> Nyalakan LED ESP32 jika berantakan</label>
+    <div class="row" style="margin-top:10px">
+      <button class="sec" id="espTes">Tes koneksi</button>
+      <button id="espFoto">Ambil foto &amp; prediksi</button>
+      <button class="sec" id="espLive">Live (tiap ~1,5 dtk)</button>
+    </div>
+    <div class="small" id="espInfo" style="margin-top:8px"></div>
+  </div>
+
   <div class="card hasil" id="hasil">
     <div class="small">Hasil prediksi</div>
     <div class="label" id="label">-</div>
@@ -143,6 +156,40 @@ $("btnLive").addEventListener("click", async () => {
     $("btnLive").textContent = "Hentikan kamera"; $("err").textContent = ""; riwayat = [];
     timer = setInterval(tick, 1000);
   } catch (er) { $("err").textContent = "Tidak bisa membuka kamera: " + er.message; }
+});
+
+// ---- ESP32-CAM ----
+let espTimer = null, espSibuk = false;
+function espParams() {
+  const p = new URLSearchParams();
+  p.set("url", $("espUrl").value.trim());
+  if ($("espLed").checked) p.set("led", "1");
+  return p;
+}
+async function espPrediksi(pakaiSmooth) {
+  if (espSibuk) return; espSibuk = true;
+  try {
+    const res = await fetch("/esp32/predict", { method: "POST", body: espParams() });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || "Gagal");
+    $("err").textContent = "";
+    const p = $("preview"); p.src = j.gambar; p.style.display = "block";
+    tampilkan(pakaiSmooth ? smooth(j) : j);
+    $("espInfo").textContent = "LED: " + (j.led || "tidak diubah");
+  } catch (er) { $("err").textContent = er.message; }
+  espSibuk = false;
+}
+$("espTes").addEventListener("click", async () => {
+  $("espInfo").textContent = "Menghubungi ESP32...";
+  const res = await fetch("/esp32/status?" + espParams());
+  const j = await res.json();
+  $("espInfo").textContent = res.ok ? "Terhubung: " + JSON.stringify(j) : j.error;
+});
+$("espFoto").addEventListener("click", () => espPrediksi(false));
+$("espLive").addEventListener("click", () => {
+  if (espTimer) { clearInterval(espTimer); espTimer = null; $("espLive").textContent = "Live (tiap ~1,5 dtk)"; return; }
+  riwayat = []; $("espLive").textContent = "Hentikan live";
+  espTimer = setInterval(() => espPrediksi(true), 1500);
 });
 </script>
 </body>
