@@ -85,6 +85,17 @@ def ambil_base():
     return base if url_esp32_valid(base) else None
 
 
+@app.after_request
+def cors(resp):
+    """Izinkan halaman statis (GitHub Pages) memanggil API prediksi."""
+    if request.path in ("/predict", "/health"):
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    return resp
+
+
 @app.get("/")
 def index():
     return render_template("index.html", ambang=AMBANG_YAKIN, model=nama_model,

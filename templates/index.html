@@ -3,193 +3,406 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klasifikasi Kerapian Sepatu - Kelompok 5</title>
+<title>Klasifikasi Kerapian Sepatu - PSD Kelompok 5</title>
+<meta name="description" content="Dokumentasi sistem klasifikasi kerapian sepatu (rapi/berantakan): ekstraksi fitur citra, machine learning, web app Flask, Docker, real-time HP, dan ESP32-CAM.">
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280;
-          --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --line:#e5e7eb; --pri:#2563eb; }
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2230; --muted:#667085; --line:#e4e7ec;
+          --pri:#2563eb; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --soft:#eef3ff; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#111418; --card:#1b2028; --text:#e8eaee; --muted:#9aa3b2; --line:#2b323d; }
+    :root { --bg:#0f1318; --card:#181d25; --text:#e7eaf0; --muted:#98a2b3; --line:#2a313c; --soft:#1b2433; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width:720px; margin:0 auto; padding:20px 16px 40px; }
-  h1 { font-size:1.4rem; margin:0 0 4px; }
-  .sub { color:var(--muted); font-size:.9rem; margin-bottom:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; }
-  button, label.btn { background:var(--pri); color:#fff; border:0; border-radius:8px; padding:10px 14px;
-          font-size:.95rem; cursor:pointer; display:inline-block; }
-  button.sec, label.btn.sec { background:transparent; color:var(--text); border:1px solid var(--line); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  input[type=file] { display:none; }
-  img, video { width:100%; max-height:420px; object-fit:contain; border-radius:8px; background:#000; margin-top:12px; display:none; }
-  .hasil { margin-top:14px; display:none; }
-  .label { font-size:1.6rem; font-weight:700; }
-  .bar { height:10px; border-radius:6px; background:var(--line); overflow:hidden; margin:4px 0 10px; }
-  .bar > div { height:100%; background:var(--pri); width:0; transition:width .3s; }
-  .small { color:var(--muted); font-size:.85rem; }
-  .err { color:var(--bad); margin-top:10px; }
+  html { scroll-behavior:smooth; scroll-padding-top:64px; }
+  body { margin:0; font-family:system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+  a { color:var(--pri); }
+  header.hero { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:48px 20px 40px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  header.hero h1 { margin:12px 0 8px; font-size:2rem; line-height:1.25; }
+  header.hero p { margin:0 0 18px; opacity:.92; max-width:680px; }
+  .btn { display:inline-block; padding:10px 16px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.95rem;
+         background:#fff; color:#1e3a8a; margin:0 8px 8px 0; }
+  .btn.ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.6); }
+  nav { position:sticky; top:0; z-index:10; background:var(--card); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; gap:4px; overflow-x:auto; padding:0 12px; }
+  nav a { padding:14px 10px; text-decoration:none; color:var(--muted); font-size:.9rem; white-space:nowrap; }
+  nav a:hover { color:var(--pri); }
+  main { padding:8px 20px 60px; }
+  section { margin-top:44px; }
+  h2 { font-size:1.5rem; margin:0 0 6px; }
+  h3 { font-size:1.1rem; margin:24px 0 6px; }
+  .lead { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  .flow .step { flex:1 1 130px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:12px; font-size:.9rem; }
+  .flow .step b { display:block; color:var(--pri); margin-bottom:2px; }
+  .flow .arrow { align-self:center; color:var(--muted); }
+  .tbl { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.92rem; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:.88rem; background:var(--soft); padding:1px 6px; border-radius:5px; }
+  pre { position:relative; background:#0d1117; color:#e6edf3; padding:14px; border-radius:10px; overflow-x:auto; margin:10px 0; font-family:ui-monospace,Consolas,monospace; font-size:.86rem; }
+  pre .salin { position:absolute; top:8px; right:8px; background:#30363d; color:#e6edf3; border:0; border-radius:6px; padding:3px 9px; font-size:.75rem; cursor:pointer; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; background:var(--soft); color:var(--pri); font-size:.8rem; font-weight:600; }
+  .kpi { text-align:center; }
+  .kpi .n { font-size:1.9rem; font-weight:700; color:var(--pri); }
+  .kpi .t { color:var(--muted); font-size:.88rem; }
+  .belum { color:var(--warn); }
+  img.fig { max-width:100%; border-radius:10px; border:1px solid var(--line); background:#fff; }
+  .note { border-left:4px solid var(--warn); background:var(--soft); padding:10px 14px; border-radius:6px; font-size:.92rem; margin:12px 0; }
+  .note.ok { border-left-color:var(--ok); }
+  ol.steps { padding-left:20px; margin:8px 0; }
+  ol.steps li { margin-bottom:6px; }
+  details { border:1px solid var(--line); border-radius:10px; background:var(--card); margin-bottom:10px; }
+  summary { cursor:pointer; padding:12px 16px; font-weight:600; }
+  details > div { padding:0 16px 14px; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:24px 20px 40px; border-top:1px solid var(--line); }
+  @media print { nav, .salin { display:none; } header.hero { background:#fff; color:#000; } details { break-inside:avoid; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Klasifikasi Kerapian Sepatu</h1>
-  <div class="sub">PSD Kelompok 5 &middot; Model: {{ model }}</div>
 
-  <div class="card">
-    <strong>1. Upload / ambil foto</strong>
-    <div class="row" style="margin-top:10px">
-      <label class="btn" for="fileGaleri">Pilih dari galeri</label>
-      <label class="btn sec" for="fileKamera">Ambil foto (kamera HP)</label>
-      <input id="fileGaleri" type="file" accept="image/*">
-      <input id="fileKamera" type="file" accept="image/*" capture="environment">
+<header class="hero">
+  <div class="wrap">
+    <span class="pill" style="background:rgba(255,255,255,.18);color:#fff">Proyek Sains Data &middot; Kelompok 5</span>
+    <h1>Klasifikasi Kerapian Sepatu</h1>
+    <p>Sistem yang menentukan apakah susunan sepatu <b>rapi</b> atau <b>berantakan</b> dari sebuah foto atau kamera,
+       memakai ekstraksi fitur citra (warna, tekstur GLCM, tepi, LBP) dan machine learning.
+       Halaman ini menjelaskan cara kerja, fitur, dan cara menjalankannya.</p>
+    <a class="btn" id="btn-repo" href="#">Kode di GitHub</a>
+    <a class="btn ghost" href="#jalankan">Cara menjalankan</a>
+    <a class="btn ghost" id="btn-demo" href="#" style="display:none">Buka demo server</a>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#ringkasan">Ringkasan</a><a href="#alur">Alur sistem</a><a href="#fitur">Fitur citra</a>
+  <a href="#model">Klasifikasi</a><a href="#hasil">Hasil</a><a href="#aplikasi">Fitur aplikasi</a>
+  <a href="#jalankan">Menjalankan</a><a href="#struktur">Struktur repo</a>
+  <a href="#masalah">Troubleshooting</a><a href="#batas">Keterbatasan</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section id="ringkasan">
+  <h2>Ringkasan</h2>
+  <p class="lead">Menilai kerapian biasanya subjektif. Proyek ini mengubahnya menjadi keputusan otomatis dari citra.</p>
+  <div class="grid">
+    <div class="card"><b>Masukan</b><br>Foto susunan sepatu dari galeri, kamera HP, ESP32-CAM, atau webcam.</div>
+    <div class="card"><b>Proses</b><br>Tiap gambar diubah menjadi 49 angka (fitur), lalu diklasifikasikan oleh model machine learning.</div>
+    <div class="card"><b>Keluaran</b><br>Label <i>rapi</i> atau <i>berantakan</i> beserta persentase keyakinan. Jika kurang yakin, sistem menjawab &ldquo;tidak yakin&rdquo;.</div>
+  </div>
+  <div class="grid" id="kpi" style="margin-top:14px"></div>
+</section>
+
+<section id="alur">
+  <h2>Alur sistem</h2>
+  <p class="lead">Dua fase: belajar (training) dan memakai (prediksi). Rumus fitur di kedua fase harus identik, karena itu semuanya berada di satu modul <code>fitur.py</code>.</p>
+  <div class="card"><b>Fase training</b>
+    <div class="flow" style="margin-top:10px">
+      <div class="step"><b>1. Dataset</b>Foto per kelas (rapi, berantakan)</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>2. Greyscale</b>Untuk fitur tekstur</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>3. Ekstraksi fitur</b>49 fitur per gambar</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>4. CSV</b>Tabel fitur + label</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>5. Latih model</b>7 model, cross-validation</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>6. Simpan</b><code>model_terbaik.joblib</code></div>
     </div>
-    <img id="preview" alt="preview">
   </div>
-
-  <div class="card">
-    <strong>2. Kamera live</strong>
-    <div class="small">Prediksi diperbarui tiap ~1 detik. Butuh akses HTTPS atau localhost.</div>
-    <div class="row" style="margin-top:10px">
-      <button id="btnLive">Mulai kamera</button>
+  <div class="card"><b>Fase prediksi</b>
+    <div class="flow" style="margin-top:10px">
+      <div class="step"><b>Foto / frame</b>Dari upload, HP, atau ESP32-CAM</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>Fitur yang sama</b>Rumus identik dengan training</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>Scaler + model</b>Dimuat dari file model</div><div class="arrow">&rarr;</div>
+      <div class="step"><b>Hasil</b>Label + persentase</div>
     </div>
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas" style="display:none"></canvas>
   </div>
+</section>
 
-  <div class="card">
-    <strong>3. Kamera ESP32-CAM</strong>
-    <div class="small">Laptop harus tersambung ke Wi-Fi <b>ShoeSense-CAM</b> (password: shoesense).</div>
-    <input id="espUrl" type="text" value="{{ esp32_url }}" style="width:100%;margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)">
-    <label class="small" style="display:block;margin-top:8px"><input id="espLed" type="checkbox" style="display:inline"> Nyalakan LED ESP32 jika berantakan</label>
-    <div class="row" style="margin-top:10px">
-      <button class="sec" id="espTes">Tes koneksi</button>
-      <button id="espFoto">Ambil foto &amp; prediksi</button>
-      <button class="sec" id="espLive">Live (tiap ~1,5 dtk)</button>
-    </div>
-    <div class="small" id="espInfo" style="margin-top:8px"></div>
-  </div>
+<section id="fitur">
+  <h2>Ekstraksi fitur citra</h2>
+  <p class="lead">Total <b>49 fitur</b> per gambar: 14 fitur wajib dari tugas dan 35 fitur tambahan. Semua gambar diseragamkan ke 256&times;256 piksel sebelum dihitung.</p>
 
-  <div class="card hasil" id="hasil">
-    <div class="small">Hasil prediksi</div>
-    <div class="label" id="label">-</div>
-    <div class="small" id="catatan"></div>
-    <div id="bars" style="margin-top:10px"></div>
+  <h3>A. Fitur wajib (14)</h3>
+  <div class="card tbl"><table>
+    <tr><th>Kelompok</th><th>Fitur</th><th>Artinya</th></tr>
+    <tr><td rowspan="3">Warna (9), tiap channel R, G, B</td><td><code>mean</code></td><td>Rata-rata intensitas: gambar cenderung terang atau gelap.</td></tr>
+    <tr><td><code>std</code></td><td>Sebaran intensitas: kecil berarti seragam, besar berarti kontras.</td></tr>
+    <tr><td><code>skewness</code></td><td>Kemiringan distribusi: positif berarti banyak piksel gelap, negatif sebaliknya.</td></tr>
+    <tr><td rowspan="5">Tekstur GLCM (5), dari citra greyscale</td><td><code>energi</code></td><td>Keseragaman tekstur. Tinggi berarti pola berulang dan teratur.</td></tr>
+    <tr><td><code>entropy</code></td><td>Keacakan tekstur. Tinggi berarti rumit dan acak.</td></tr>
+    <tr><td><code>kontras</code></td><td>Selisih intensitas antar piksel bertetangga.</td></tr>
+    <tr><td><code>korelasi</code></td><td>Keterkaitan linear intensitas piksel bertetangga.</td></tr>
+    <tr><td><code>homogenitas</code></td><td>Kemiripan piksel bertetangga. Tinggi berarti halus.</td></tr>
+  </table></div>
+  <div class="note"><b>GLCM</b> (Gray Level Co-occurrence Matrix) adalah tabel yang mencatat seberapa sering dua tingkat keabuan berdampingan.
+    Dihitung pada jarak 1 piksel di empat arah (0&deg;, 45&deg;, 90&deg;, 135&deg;) lalu dirata-rata. Entropi dihitung manual dengan rumus &minus;&Sigma; p&middot;log<sub>2</sub>(p).</div>
+
+  <h3>B. Fitur tambahan (35)</h3>
+  <p class="lead">Fitur wajib bersifat global (rata-rata seluruh gambar), padahal kerapian soal <b>susunan</b>. Pada percobaan awal, foto yang jelas berantakan sering terbaca rapi. Karena itu ditambahkan:</p>
+  <div class="card tbl"><table>
+    <tr><th>Kelompok</th><th>Jumlah</th><th>Isi dan tujuan</th></tr>
+    <tr><td><b>Tepi dan gradien</b></td><td>12</td><td>Kepadatan tepi (Canny), ketajaman (varians Laplacian), histogram arah gradien 8 bin, dan entropi arahnya. Barang berserakan membuat tepi lebih banyak dengan arah acak, sedangkan susunan rapi cenderung bertepi lurus dan searah.</td></tr>
+    <tr><td><b>LBP</b> (Local Binary Pattern)</td><td>10</td><td>Histogram pola tekstur lokal: tepi, sudut, area datar, bintik.</td></tr>
+    <tr><td><b>GLCM jarak 3 dan 5 piksel</b></td><td>6</td><td>Kontras, homogenitas, dan entropi pada skala tekstur yang lebih besar.</td></tr>
+    <tr><td><b>Fitur per blok</b> (grid 3&times;3)</td><td>7</td><td>Gambar dipotong 9 blok, lalu diukur variasi antar blok: kecerahan, kepadatan tepi, dan kontras. Susunan rapi cenderung seragam antar area.</td></tr>
+  </table></div>
+</section>
+
+<section id="model">
+  <h2>Klasifikasi</h2>
+  <p class="lead">Tujuh model dibandingkan secara adil pada data yang sama.</p>
+  <div class="grid">
+    <div class="card"><b>Model yang diuji</b><br>KNN, SVM (RBF), Logistic Regression, Random Forest, Extra Trees, Decision Tree, Naive Bayes.</div>
+    <div class="card"><b>Standardisasi</b><br><code>StandardScaler</code> menyamakan skala fitur (ada yang ribuan, ada yang 0,1). Dipasang di dalam pipeline agar data uji tidak bocor ke proses latih.</div>
+    <div class="card"><b>Cross-validation 5-fold</b><br>Akurasi dirata-rata dari beberapa pembagian data, sehingga tidak bergantung pada satu kali split yang kebetulan bagus atau jelek.</div>
+    <div class="card"><b>Class weight balanced</b><br>Mencegah model selalu menjawab kelas yang datanya lebih banyak.</div>
   </div>
-  <div class="err" id="err"></div>
-</main>
+  <div class="card"><b>Dua skenario dibandingkan:</b> <i>baseline</i> (14 fitur wajib) vs <i>extended</i> (49 fitur). Evaluasi memakai akurasi, classification report, dan confusion matrix. Model terbaik dipilih otomatis dari hasil cross-validation lalu disimpan ke <code>model_terbaik.joblib</code> bersama scaler dan urutan kolom fitur.</div>
+</section>
+
+<section id="hasil">
+  <h2>Hasil</h2>
+  <p class="lead">Angka berasal dari menjalankan <code>psd_ekstraksi_gambar.py</code> atau notebook (lihat <code>perbandingan_akurasi_cv.csv</code>).</p>
+  <div class="grid" id="hasil-kpi"></div>
+  <div class="card" id="cm-card" style="margin-top:14px;display:none">
+    <b>Confusion matrix model terbaik</b>
+    <p style="margin:4px 0 10px;color:var(--muted);font-size:.9rem">Baris adalah kelas sebenarnya, kolom adalah tebakan model. Diagonal berarti tebakan benar.</p>
+    <img class="fig" id="cm-img" alt="Confusion matrix model terbaik">
+  </div>
+</section>
+
+<section id="aplikasi">
+  <h2>Fitur aplikasi</h2>
+  <p class="lead">Web app Flask yang berjalan di port <b>8085</b> (satu-satunya port yang dibuka).</p>
+  <div class="card tbl"><table>
+    <tr><th>Fitur</th><th>Keterangan</th></tr>
+    <tr><td><b>Upload foto</b></td><td>Pilih gambar dari galeri, hasil tampil beserta persentase tiap kelas.</td></tr>
+    <tr><td><b>Ambil foto</b></td><td>Di HP, tombol ini langsung membuka kamera. Bekerja juga lewat HTTP biasa.</td></tr>
+    <tr><td><b>Kamera live</b></td><td>Prediksi diperbarui tiap ~1 detik dengan rata-rata 5 prediksi terakhir. Browser mensyaratkan <code>localhost</code> atau HTTPS untuk akses kamera.</td></tr>
+    <tr><td><b>ESP32-CAM</b></td><td>Backend menarik foto dari <code>/capture</code> milik ESP32, lalu memprediksinya. Ada tombol tes koneksi, ambil foto, mode live, dan opsi menyalakan LED saat hasilnya berantakan. Kode ESP32 tidak diubah.</td></tr>
+    <tr><td><b>Status &ldquo;tidak yakin&rdquo;</b></td><td>Jika keyakinan model di bawah 60%, hasil ditampilkan sebagai tidak yakin, bukan dipaksa menjawab.</td></tr>
+  </table></div>
+
+  <h3>Endpoint API</h3>
+  <div class="card tbl"><table>
+    <tr><th>Endpoint</th><th>Fungsi</th></tr>
+    <tr><td><code>GET /</code></td><td>Halaman web</td></tr>
+    <tr><td><code>GET /health</code></td><td>Cek server hidup dan nama model yang dimuat</td></tr>
+    <tr><td><code>POST /predict</code></td><td>Form-data field <code>image</code> berisi gambar, mengembalikan JSON hasil prediksi</td></tr>
+    <tr><td><code>GET /esp32/status</code></td><td>Mengecek ESP32 terjangkau (parameter <code>url</code>)</td></tr>
+    <tr><td><code>POST /esp32/predict</code></td><td>Ambil foto dari ESP32, prediksi, dan opsional atur LED</td></tr>
+  </table></div>
+<pre>curl -X POST -F "image=@foto.jpg" http://localhost:8085/predict</pre>
+<pre>{
+  "label": "Berantakan",
+  "yakin": 0.82,
+  "tidak_yakin": false,
+  "proba": { "Berantakan": 0.82, "Rapi": 0.18 },
+  "model": "Random Forest"
+}</pre>
+</section>
+
+<section id="jalankan">
+  <h2>Cara menjalankan</h2>
+  <p class="lead">Pilih satu cara sesuai kebutuhan. Untuk sekadar mencoba, pakai <b>Opsi 1 (Docker)</b>.</p>
+
+  <div class="card tbl"><table>
+    <tr><th>Kebutuhan</th><th>Untuk apa</th></tr>
+    <tr><td>Git</td><td>Mengunduh repository</td></tr>
+    <tr><td>Docker Desktop (aktif) <i>atau</i> Python 3.13+</td><td>Menjalankan web app</td></tr>
+    <tr><td>Koneksi internet</td><td>Hanya untuk build pertama (mengunduh image dan library)</td></tr>
+    <tr><td>Dataset (opsional)</td><td>Hanya jika ingin melatih ulang. Dataset tidak ada di repository, hanya model hasil training</td></tr>
+    <tr><td>HP + aplikasi DroidCam, ESP32-CAM (opsional)</td><td>Fitur kamera real-time</td></tr>
+  </table></div>
+
+  <details open><summary>Opsi 1: Docker (disarankan)</summary><div>
+<pre>git clone <span class="repo-clone">URL_REPO</span>
+cd tugas-sepatu-kel5
+docker compose up -d --build</pre>
+    <p>Setelah selesai, buka <code>http://localhost:8085</code>. Di server kelompok, ganti <code>localhost</code> dengan alamat servernya.</p>
+<pre>docker compose logs -f     # melihat log
+docker compose down        # menghentikan</pre>
+    <div class="note">Build pertama membutuhkan internet. Lakukan build <b>sebelum</b> menyambung ke Wi-Fi ESP32, karena Wi-Fi itu tidak punya internet.</div>
+    <p>Setelah repository diperbarui: <code>git pull</code> lalu <code>docker compose up -d --build</code>.</p>
+  </div></details>
+
+  <details><summary>Opsi 2: Tanpa Docker (Python langsung)</summary><div>
+<pre>python -m venv venv
+venv\Scripts\activate          # Windows (Linux/Mac: source venv/bin/activate)
+pip install -r requirements.txt
+python app.py</pre>
+    <p>Buka <code>http://localhost:8085</code>. Cara ini berguna jika Docker bermasalah, dan juga dipakai saat demo ESP32 apabila kontainer tidak bisa menjangkau Wi-Fi ESP32.</p>
+    <div class="note">Versi library harus sama dengan saat model dilatih, karena <code>model_terbaik.joblib</code> hanya bisa dimuat dengan versi yang sama.</div>
+  </div></details>
+
+  <details><summary>Opsi 3: Notebook (alur lengkap dari dataset sampai prediksi)</summary><div>
+    <ol class="steps">
+      <li>Taruh folder dataset (satu subfolder per kelas, misalnya <code>datasets/rapi</code> dan <code>datasets/berantakan</code>) di samping notebook.</li>
+      <li>Buka <code>PSD_Klasifikasi_Sepatu.ipynb</code> di VS Code, Jupyter, atau Google Colab.</li>
+      <li>Periksa <code>DATASET_DIR</code> di sel konfigurasi, lalu <b>Run All</b>.</li>
+    </ol>
+    <p>Hasilnya: tiga file CSV fitur, tabel perbandingan akurasi, confusion matrix, dan <code>model_terbaik.joblib</code>.</p>
+  </div></details>
+
+  <details><summary>Opsi 4: Melatih ulang lewat script</summary><div>
+<pre>python psd_ekstraksi_gambar.py</pre>
+    <p>Atur <code>DATASET_DIR</code> di bagian konfigurasi script. Script menghasilkan <code>fitur_warna.csv</code>, <code>fitur_lengkap.csv</code>, <code>fitur_extended.csv</code>, <code>perbandingan_akurasi_cv.csv</code>, gambar confusion matrix (<code>cm_*.png</code>), dan <code>model_terbaik.joblib</code>.
+       Salin model baru ke root repository lalu build ulang Docker.</p>
+  </div></details>
+
+  <details><summary>Opsi 5: Real-time dari kamera HP (DroidCam)</summary><div>
+    <ol class="steps">
+      <li>Pasang <b>DroidCam</b> di HP dan buka aplikasinya. HP dan laptop harus satu jaringan Wi-Fi.</li>
+      <li>Catat alamat IP yang tampil di aplikasi (misalnya <code>192.168.18.9</code>).</li>
+      <li><b>Tutup DroidCam Client dan semua tab browser</b> yang membuka stream itu. DroidCam hanya melayani satu penonton.</li>
+      <li>Jalankan:</li>
+    </ol>
+<pre>python psd_realtime.py http://192.168.18.9:4747/video</pre>
+    <p>Tombol: <code>q</code> keluar, <code>r</code> putar 90&deg;, <code>s</code> simpan tangkapan layar. Webcam laptop dipakai dengan <code>python psd_realtime.py 0</code>.</p>
+    <p>Prediksi berjalan di thread terpisah supaya video tetap lancar, dan hasilnya dirata-rata dari 5 prediksi terakhir agar label tidak berkedip.</p>
+  </div></details>
+
+  <details><summary>Opsi 6: ESP32-CAM kelas</summary><div>
+    <div class="note"><b>Jangan mengubah atau flash ulang kode ESP32.</b> Semua pengaturan dilakukan di sisi laptop.</div>
+    <ol class="steps">
+      <li>Pastikan web app sudah dibangun dan berjalan <b>sebelum</b> menyambung ke ESP32 (Wi-Fi ESP32 tidak punya internet).</li>
+      <li>Colok ESP32, tunggu ±5 detik, lalu sambungkan Wi-Fi laptop ke <code>ShoeSense-CAM</code> (password <code>shoesense</code>).</li>
+      <li>Tes di browser: <code>http://192.168.4.1/capture</code> harus menampilkan foto, lalu <b>tutup tabnya</b>.</li>
+      <li>Jalankan web app di laptop itu, buka <code>http://localhost:8085</code>, lalu pakai kartu <b>Kamera ESP32-CAM</b>: Tes koneksi, Ambil foto &amp; prediksi, atau Live.</li>
+      <li>Setelah selesai, putuskan Wi-Fi ShoeSense-CAM agar kelompok lain bisa memakai.</li>
+    </ol>
+    <p>Karena kamera ESP32 punya warna dan ketajaman yang berbeda dari kamera HP, akurasi bisa turun. Untuk menyesuaikan model:</p>
+<pre>python ambil_sampel_esp32.py rapi 25
+python ambil_sampel_esp32.py berantakan 25 --jeda 4
+python psd_ekstraksi_gambar.py        # latih ulang</pre>
+    <p>Foto sampel disimpan ke <code>datasets/&lt;kelas&gt;/esp32_001.jpg</code> dan seterusnya, menambah dataset yang sudah ada.</p>
+  </div></details>
+</section>
+
+<section id="struktur">
+  <h2>Struktur repository</h2>
+  <div class="card tbl"><table>
+    <tr><th>File</th><th>Fungsi</th></tr>
+    <tr><td><code>Dockerfile</code></td><td>Membangun image dan berisi perintah menjalankan aplikasi (gunicorn, port 8085)</td></tr>
+    <tr><td><code>docker-compose.yml</code></td><td>Menjalankan image dan memetakan port 8085</td></tr>
+    <tr><td><code>requirements.txt</code></td><td>Dependensi Python, versinya disamakan dengan lingkungan training</td></tr>
+    <tr><td><code>app.py</code></td><td>Web app Flask (prediksi dan integrasi ESP32)</td></tr>
+    <tr><td><code>templates/index.html</code></td><td>Tampilan web app</td></tr>
+    <tr><td><code>fitur.py</code></td><td>Ekstraksi fitur, dipakai bersama oleh training dan prediksi</td></tr>
+    <tr><td><code>model_terbaik.joblib</code></td><td>Model, scaler, dan urutan kolom fitur hasil training</td></tr>
+    <tr><td><code>psd_ekstraksi_gambar.py</code></td><td>Ekstraksi fitur, CSV, perbandingan model, evaluasi, simpan model</td></tr>
+    <tr><td><code>PSD_Klasifikasi_Sepatu.ipynb</code></td><td>Versi notebook dari alur training</td></tr>
+    <tr><td><code>psd_prediksi.py</code></td><td>Prediksi satu foto lewat terminal</td></tr>
+    <tr><td><code>psd_realtime.py</code></td><td>Deteksi real-time dari kamera (HP atau webcam)</td></tr>
+    <tr><td><code>ambil_sampel_esp32.py</code></td><td>Mengambil foto sampel dari ESP32-CAM (opsional)</td></tr>
+    <tr><td><code>docs/index.html</code></td><td>Halaman dokumentasi ini (GitHub Pages)</td></tr>
+  </table></div>
+  <div class="note ok">Dataset sengaja tidak disertakan di repository. Hanya model hasil training yang dipakai oleh Docker.</div>
+</section>
+
+<section id="masalah">
+  <h2>Troubleshooting</h2>
+  <div class="card tbl"><table>
+    <tr><th>Masalah</th><th>Penyebab dan solusi</th></tr>
+    <tr><td><code>lookup auth.docker.io: no such host</code> saat build</td><td>Laptop tidak punya internet (DNS gagal), misalnya masih tersambung ke Wi-Fi ESP32. Sambungkan ke internet, lalu coba <code>docker pull python:3.13-slim</code>.</td></tr>
+    <tr><td>Build gagal di <code>pip install</code> (numpy)</td><td>Versi Python di Docker dan versi library tidak cocok. Pakai <code>python:3.13-slim</code> dan samakan versi di <code>requirements.txt</code> dengan lingkungan training.</td></tr>
+    <tr><td>&ldquo;Gagal memuat model&rdquo;</td><td>Versi scikit-learn atau numpy berbeda dari saat training. Samakan versinya.</td></tr>
+    <tr><td>Port 8085 sudah dipakai</td><td>Hentikan program lain di port itu, atau jalankan <code>docker compose down</code> lalu naikkan lagi.</td></tr>
+    <tr><td>DroidCam: &ldquo;Busy or Unavailable&rdquo;</td><td>Hanya satu penonton yang diizinkan. Tutup DroidCam Client dan tab browser yang membuka stream.</td></tr>
+    <tr><td>OpenCV tidak menemukan kamera HP</td><td>Gunakan alamat stream (<code>http://IP:4747/video</code>), bukan nomor kamera.</td></tr>
+    <tr><td>ESP32 timeout</td><td>Pastikan Wi-Fi laptop benar-benar ke ShoeSense-CAM, tutup tab <code>192.168.4.1</code>, dan pastikan tidak ada perangkat lain yang menarik foto dari ESP32.</td></tr>
+    <tr><td>Kamera live di browser tidak jalan</td><td>Akses kamera butuh <code>localhost</code> atau HTTPS. Lewat HTTP biasa, gunakan tombol &ldquo;Ambil foto&rdquo;.</td></tr>
+    <tr><td>Prediksi sering meleset</td><td>Samakan sudut dan pencahayaan dengan foto latih, atau ambil sampel baru dan latih ulang model.</td></tr>
+  </table></div>
+</section>
+
+<section id="batas">
+  <h2>Keterbatasan dan pengembangan</h2>
+  <div class="grid">
+    <div class="card"><b>Keterbatasan</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Menilai seluruh gambar, bukan tiap sepatu (klasifikasi, bukan object detection).</li>
+      <li>Sensitif terhadap sudut kamera dan pencahayaan yang berbeda dari data latih.</li>
+      <li>Dataset terbatas, dan foto dari lokasi yang sama bisa muncul di data latih dan uji sehingga akurasi terlihat lebih tinggi.</li>
+      <li>Kamera ESP32 punya karakter gambar berbeda dari kamera HP.</li></ul></div>
+    <div class="card"><b>Pengembangan</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Menambah data dari lebih banyak sudut dan pencahayaan.</li>
+      <li>Memisahkan data latih dan uji per lokasi.</li>
+      <li>Mencoba CNN atau transfer learning.</li>
+      <li>Object detection (misalnya YOLO) untuk menilai tiap sepatu.</li></ul></div>
+  </div>
+</section>
+
+<section id="tim" style="display:none">
+  <h2>Tim</h2>
+  <div class="card" id="tim-list"></div>
+</section>
+
+</div></main>
+
+<footer>PSD &middot; Kelompok 5 &middot; <a id="foot-repo" href="#">Repository GitHub</a></footer>
 
 <script>
-const AMBANG = {{ ambang }};
+// ============ EDIT BAGIAN INI SAJA ============
+const CONFIG = {
+  repoUrl: "https://github.com/RobbaniyahUmdatunN1/tugas-sepatu-kel5",
+  demoUrl: "",                 // contoh: "http://IP_SERVER:8085" (kosongkan jika tidak ada)
+  jumlahRapi: null,            // contoh: 62
+  jumlahBerantakan: null,      // contoh: 60
+  akurasiBaseline: null,       // contoh: "72,5%"
+  akurasiExtended: null,       // contoh: "85,0%"
+  modelTerbaik: null,          // contoh: "Random Forest"
+  gambarCM: "img/cm.png",      // taruh gambar confusion matrix di docs/img/cm.png
+  anggota: []                  // contoh: ["Nama 1", "Nama 2"]
+};
+// ==============================================
+
 const $ = id => document.getElementById(id);
-let stream = null, timer = null, sibuk = false, riwayat = [];
+const ada = v => v !== null && v !== undefined && v !== "";
 
-function tampilkan(r) {
-  $("hasil").style.display = "block";
-  const el = $("label");
-  const rapi = !r.label.toLowerCase().includes("berantakan");
-  el.textContent = r.tidak_yakin ? "TIDAK YAKIN (cenderung " + r.label + ")" : r.label.toUpperCase();
-  el.style.color = r.tidak_yakin ? "var(--warn)" : (rapi ? "var(--ok)" : "var(--bad)");
-  $("catatan").textContent = "Keyakinan: " + (r.yakin * 100).toFixed(1) + "% (ambang " + (AMBANG * 100).toFixed(0) + "%)";
-  const bars = $("bars"); bars.textContent = "";
-  Object.entries(r.proba).forEach(([k, v]) => {
-    const t = document.createElement("div"); t.textContent = k + ": " + (v * 100).toFixed(1) + "%";
-    const b = document.createElement("div"); b.className = "bar";
-    const i = document.createElement("div"); i.style.width = (v * 100) + "%"; b.appendChild(i);
-    bars.appendChild(t); bars.appendChild(b);
+$("btn-repo").href = CONFIG.repoUrl; $("foot-repo").href = CONFIG.repoUrl;
+document.querySelectorAll(".repo-clone").forEach(el => { el.textContent = CONFIG.repoUrl + ".git"; });
+if (ada(CONFIG.demoUrl)) { const d = $("btn-demo"); d.href = CONFIG.demoUrl; d.style.display = "inline-block"; }
+
+function kpi(el, nilai, judul) {
+  const c = document.createElement("div"); c.className = "card kpi";
+  const n = document.createElement("div"); n.className = "n";
+  if (ada(nilai)) n.textContent = nilai; else { n.textContent = "-"; n.classList.add("belum"); }
+  const t = document.createElement("div"); t.className = "t"; t.textContent = judul;
+  c.appendChild(n); c.appendChild(t); el.appendChild(c);
+}
+kpi($("kpi"), "49", "fitur per gambar");
+kpi($("kpi"), "7", "model dibandingkan");
+kpi($("kpi"), "2", "kelas (rapi, berantakan)");
+kpi($("kpi"), "8085", "satu port yang dibuka");
+
+kpi($("hasil-kpi"), CONFIG.jumlahRapi, "gambar kelas rapi");
+kpi($("hasil-kpi"), CONFIG.jumlahBerantakan, "gambar kelas berantakan");
+kpi($("hasil-kpi"), CONFIG.akurasiBaseline, "akurasi baseline (14 fitur)");
+kpi($("hasil-kpi"), CONFIG.akurasiExtended, "akurasi extended (49 fitur)");
+kpi($("hasil-kpi"), CONFIG.modelTerbaik, "model terbaik");
+
+if (ada(CONFIG.gambarCM)) {
+  const im = $("cm-img");
+  im.onload = () => { $("cm-card").style.display = "block"; };
+  im.src = CONFIG.gambarCM;
+}
+if (CONFIG.anggota.length) {
+  $("tim").style.display = "block";
+  $("tim-list").textContent = CONFIG.anggota.join(" \u00b7 ");
+}
+
+// tombol "Salin" untuk semua blok perintah
+document.querySelectorAll("pre").forEach(pre => {
+  const b = document.createElement("button");
+  b.className = "salin"; b.type = "button"; b.textContent = "Salin";
+  b.addEventListener("click", async () => {
+    const teks = Array.from(pre.childNodes).filter(n => n !== b).map(n => n.textContent).join("");
+    try { await navigator.clipboard.writeText(teks); b.textContent = "Tersalin"; }
+    catch (e) { b.textContent = "Gagal"; }
+    setTimeout(() => { b.textContent = "Salin"; }, 1500);
   });
-}
-
-async function kirim(blob) {
-  const fd = new FormData(); fd.append("image", blob, "frame.jpg");
-  const res = await fetch("/predict", { method: "POST", body: fd });
-  const j = await res.json();
-  if (!res.ok) throw new Error(j.error || "Gagal memprediksi");
-  return j;
-}
-
-function onFile(e) {
-  const f = e.target.files[0]; if (!f) return;
-  $("err").textContent = "";
-  const p = $("preview"); p.src = URL.createObjectURL(f); p.style.display = "block";
-  kirim(f).then(tampilkan).catch(er => $("err").textContent = er.message);
-  e.target.value = "";
-}
-$("fileGaleri").addEventListener("change", onFile);
-$("fileKamera").addEventListener("change", onFile);
-
-// ---- kamera live ----
-function smooth(r) {
-  riwayat.push(r.proba); if (riwayat.length > 5) riwayat.shift();
-  const rata = {};
-  Object.keys(r.proba).forEach(k => rata[k] = riwayat.reduce((s, p) => s + p[k], 0) / riwayat.length);
-  const label = Object.keys(rata).reduce((a, b) => rata[a] >= rata[b] ? a : b);
-  return { label, yakin: rata[label], tidak_yakin: rata[label] < AMBANG, proba: rata };
-}
-
-async function tick() {
-  if (sibuk || !stream) return;
-  const v = $("video"); if (!v.videoWidth) return;
-  sibuk = true;
-  try {
-    const c = $("canvas"), w = Math.min(480, v.videoWidth);
-    c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
-    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
-    tampilkan(smooth(await kirim(blob)));
-  } catch (er) { $("err").textContent = er.message; }
-  sibuk = false;
-}
-
-$("btnLive").addEventListener("click", async () => {
-  if (stream) {
-    clearInterval(timer); stream.getTracks().forEach(t => t.stop());
-    stream = null; $("video").style.display = "none"; $("btnLive").textContent = "Mulai kamera"; return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $("err").textContent = "Kamera live tidak tersedia di koneksi HTTP biasa. Pakai localhost/HTTPS, atau gunakan 'Ambil foto'.";
-    return;
-  }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    $("video").srcObject = stream; $("video").style.display = "block";
-    $("btnLive").textContent = "Hentikan kamera"; $("err").textContent = ""; riwayat = [];
-    timer = setInterval(tick, 1000);
-  } catch (er) { $("err").textContent = "Tidak bisa membuka kamera: " + er.message; }
-});
-
-// ---- ESP32-CAM ----
-let espTimer = null, espSibuk = false;
-function espParams() {
-  const p = new URLSearchParams();
-  p.set("url", $("espUrl").value.trim());
-  if ($("espLed").checked) p.set("led", "1");
-  return p;
-}
-async function espPrediksi(pakaiSmooth) {
-  if (espSibuk) return; espSibuk = true;
-  try {
-    const res = await fetch("/esp32/predict", { method: "POST", body: espParams() });
-    const j = await res.json();
-    if (!res.ok) throw new Error(j.error || "Gagal");
-    $("err").textContent = "";
-    const p = $("preview"); p.src = j.gambar; p.style.display = "block";
-    tampilkan(pakaiSmooth ? smooth(j) : j);
-    $("espInfo").textContent = "LED: " + (j.led || "tidak diubah");
-  } catch (er) { $("err").textContent = er.message; }
-  espSibuk = false;
-}
-$("espTes").addEventListener("click", async () => {
-  $("espInfo").textContent = "Menghubungi ESP32...";
-  const res = await fetch("/esp32/status?" + espParams());
-  const j = await res.json();
-  $("espInfo").textContent = res.ok ? "Terhubung: " + JSON.stringify(j) : j.error;
-});
-$("espFoto").addEventListener("click", () => espPrediksi(false));
-$("espLive").addEventListener("click", () => {
-  if (espTimer) { clearInterval(espTimer); espTimer = null; $("espLive").textContent = "Live (tiap ~1,5 dtk)"; return; }
-  riwayat = []; $("espLive").textContent = "Hentikan live";
-  espTimer = setInterval(() => espPrediksi(true), 1500);
+  pre.appendChild(b);
 });
 </script>
 </body>
